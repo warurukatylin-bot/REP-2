@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Block Puzzle Advanced</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial, Helvetica, sans-serif;
+background:linear-gradient(135deg,#5f2c82,#49a09d);
+text-align:center;
+color:white;
+}
+
+h1{
+margin-top:15px;
+}
+
+#scoreBoard{
+font-size:22px;
+margin-top:10px;
+}
+
+#game{
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+#board{
+display:grid;
+grid-template-columns:repeat(8,60px);
+grid-template-rows:repeat(8,60px);
+gap:6px;
+margin-top:20px;
+}
+
+.cell{
+width:60px;
+height:60px;
+background:rgba(255,255,255,0.2);
+border-radius:10px;
+transition:0.2s;
+}
+
+#pieces{
+display:flex;
+gap:30px;
+margin-top:25px;
+}
+
+.piece{
+display:grid;
+gap:4px;
+padding:10px;
+border-radius:10px;
+background:rgba(255,255,255,0.25);
+cursor:pointer;
+transition:0.2s;
+}
+
+.piece:hover{
+transform:scale(1.1);
+}
+
+.block{
+width:22px;
+height:22px;
+border-radius:5px;
+}
+
+#gameOver{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.8);
+display:none;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+font-size:30px;
+}
+
+button{
+padding:10px 20px;
+font-size:18px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+margin-top:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🌈 Block Puzzle Advanced</h1>
+<div id="scoreBoard">Score: 0</div>
+
+<div id="game">
+<div id="board"></div>
+<div id="pieces"></div>
+</div>
+
+<div id="gameOver">
+<div>Game Over</div>
+<button onclick="restart()">Restart</button>
+</div>
+
+<script>
+
+const boardSize=8
+let grid=new Array(boardSize*boardSize).fill(0)
+let score=0
+let selected=null
+
+const board=document.getElementById("board")
+const piecesDiv=document.getElementById("pieces")
+const scoreBoard=document.getElementById("scoreBoard")
+
+const colors=[
+"#ff4d6d","#ffd166","#06d6a0",
+"#4cc9f0","#f72585","#b5179e","#7209b7"
+]
+
+const shapes=[
+[[1]],
+[[1,1]],
+[[1],[1]],
+[[1,1,1]],
+[[1],[1],[1]],
+[[1,1],[1,1]],
+[[1,1,1],[0,1,0]],
+[[1,0],[1,0],[1,1]]
+]
+
+for(let i=0;i<64;i++){
+let cell=document.createElement("div")
+cell.classList.add("cell")
+board.appendChild(cell)
+cell.onclick=()=>place(i)
+}
+
+function drawBoard(){
+
+let cells=document.querySelectorAll(".cell")
+
+cells.forEach((cell,i)=>{
+
+if(grid[i]==0){
+cell.style.background="rgba(255,255,255,0.2)"
+}else{
+cell.style.background=grid[i]
+}
+
+})
+
+}
+
+function createPieces(){
+
+piecesDiv.innerHTML=""
+
+for(let i=0;i<3;i++){
+
+let shape=shapes[Math.floor(Math.random()*shapes.length)]
+let color=colors[Math.floor(Math.random()*colors.length)]
+
+let piece=document.createElement("div")
+piece.classList.add("piece")
+
+piece.style.gridTemplateColumns=`repeat(${shape[0].length},22px)`
+
+shape.forEach(row=>{
+
+row.forEach(v=>{
+
+let b=document.createElement("div")
+
+if(v){
+b.classList.add("block")
+b.style.background=color
+}else{
+b.style.width="22px"
+}
+
+piece.appendChild(b)
+
+})
+
+})
+
+piece.onclick=()=>{
+selected={shape,color}
+}
+
+piecesDiv.appendChild(piece)
+
+}
+
+}
+
+function place(index){
+
+if(!selected) return
+
+let shape=selected.shape
+let color=selected.color
+
+let row=Math.floor(index/boardSize)
+let col=index%boardSize
+
+for(let r=0;r<shape.length;r++){
+for(let c=0;c<shape[0].length;c++){
+
+if(shape[r][c]){
+
+let nr=row+r
+let nc=col+c
+
+if(nr>=boardSize||nc>=boardSize) return
+if(grid[nr*boardSize+nc]!=0) return
+
+}
+
+}
+}
+
+for(let r=0;r<shape.length;r++){
+for(let c=0;c<shape[0].length;c++){
+
+if(shape[r][c]){
+
+let nr=row+r
+let nc=col+c
+
+grid[nr*boardSize+nc]=color
+
+}
+
+}
+}
+
+selected=null
+
+clearLines()
+drawBoard()
+createPieces()
+checkGameOver()
+
+}
+
+function clearLines(){
+
+for(let r=0;r<boardSize;r++){
+
+let full=true
+
+for(let c=0;c<boardSize;c++){
+if(grid[r*boardSize+c]==0) full=false
+}
+
+if(full){
+
+for(let c=0;c<boardSize;c++){
+grid[r*boardSize+c]=0
+}
+
+score+=10
+}
+
+}
+
+for(let c=0;c<boardSize;c++){
+
+let full=true
+
+for(let r=0;r<boardSize;r++){
+if(grid[r*boardSize+c]==0) full=false
+}
+
+if(full){
+
+for(let r=0;r<boardSize;r++){
+grid[r*boardSize+c]=0
+}
+
+score+=10
+}
+
+}
+
+scoreBoard.innerText="Score: "+score
+
+}
+
+function checkGameOver(){
+
+for(let i=0;i<grid.length;i++){
+if(grid[i]==0) return
+}
+
+document.getElementById("gameOver").style.display="flex"
+
+}
+
+function restart(){
+
+grid=new Array(boardSize*boardSize).fill(0)
+score=0
+scoreBoard.innerText="Score: 0"
+
+document.getElementById("gameOver").style.display="none"
+
+drawBoard()
+createPieces()
+
+}
+
+drawBoard()
+createPieces()
+
+</script>
+
+</body>
+</html>
